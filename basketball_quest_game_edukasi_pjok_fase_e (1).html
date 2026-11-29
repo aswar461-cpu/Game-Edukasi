@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basketball Quest: Fase E - Game Edukasi PJOK</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome untuk Ikon Olahraga & UI -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Fredoka & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js untuk Efek Suara Game -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        h1, h2, h3, .font-game {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Pola Lantai Kayu Lapangan Basket */
+        .court-wood {
+            background-color: #d97706;
+            background-image: 
+                repeating-linear-gradient(90deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 2px, transparent 2px, transparent 40px),
+                repeating-linear-gradient(0deg, rgba(0,0,0,0.06) 0px, rgba(0,0,0,0.06) 1px, transparent 1px, transparent 120px),
+                radial-gradient(circle at 50% 50%, #f59e0b 0%, #b45309 100%);
+        }
+
+        /* Animasi Node Peta */
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.7); }
+            50% { transform: scale(1.12); box-shadow: 0 0 0 12px rgba(249, 115, 22, 0); }
+        }
+        .node-active {
+            animation: pulseGlow 2s infinite;
+        }
+
+        @keyframes bounceSlight {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: bounceSlight 3s ease-in-out infinite;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #f97316;
+            border-radius: 4px;
+        }
+
+        /* Tombol 3D Game Style */
+        .btn-game {
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 0 #9a3412;
+        }
+        .btn-game:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #9a3412;
+        }
+        .btn-game-blue {
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 0 #1e3a8a;
+        }
+        .btn-game-blue:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #1e3a8a;
+        }
+
+        /* Hotspot Pulse */
+        @keyframes hotspotPing {
+            0% { transform: scale(0.95); opacity: 1; }
+            70% { transform: scale(1.6); opacity: 0; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+        .hotspot-ring::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 9999px;
+            border: 2px solid #f97316;
+            animation: hotspotPing 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950">
+
+    <!-- TOP HUD / NAVBAR -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40 px-4 py-3 shadow-lg">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand & Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center text-white shadow-md">
+                    <i class="fa-solid fa-basketball text-xl animate-spin" style="animation-duration: 12s;"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-white tracking-wide leading-none">BASKETBALL QUEST</h1>
+                    <span class="text-xs text-orange-400 font-semibold">PJOK FASE E • SMA NEGERI 19 GOWA</span>
+                </div>
+            </div>
+
+            <!-- Status Player (Nama, Progress, Nyawa, Skor) -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <!-- Progress -->
+                <div class="hidden md:flex flex-col items-end mr-2">
+                    <div class="text-xs text-slate-400 font-semibold mb-1">Progres Peta: <span id="hud-progress-text" class="text-white">0/20</span></div>
+                    <div class="w-32 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                        <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-500" style="width: 5%"></div>
+                    </div>
+                </div>
+
+                <!-- Nyawa / Energi -->
+                <div class="bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl flex items-center gap-1.5" title="Energi / Nyawa">
+                    <div id="hud-lives" class="flex items-center gap-1 text-rose-500 text-sm sm:text-base">
+                        <i class="fa-solid fa-heart"></i>
+                        <i class="fa-solid fa-heart"></i>
+                        <i class="fa-solid fa-heart"></i>
+                    </div>
+                </div>
+
+                <!-- Skor -->
+                <div class="bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl flex items-center gap-2">
+                    <i class="fa-solid fa-star text-amber-400"></i>
+                    <span id="hud-score" class="font-game font-bold text-base sm:text-lg text-white">0</span>
+                </div>
+
+                <!-- Tombol Audio & Reset -->
+                <button id="btn-sound" onclick="toggleSound()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-300 transition" title="Suara Efek">
+                    <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+                </button>
+                <button onclick="openResetModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-900/50 border border-slate-700 flex items-center justify-center text-slate-300 hover:text-rose-400 transition" title="Ulangi Permainan">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN GAME AREA -->
+    <main class="flex-1 flex flex-col items-center justify-center p-3 sm:p-6 relative">
+        
+        <!-- VIEW 1: INTERACTIVE GAME MAP (20 STAGES) -->
+        <section id="map-view" class="w-full max-w-6xl mx-auto flex flex-col gap-4">
+            
+            <!-- Banner Info Atas Peta -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+                <div class="flex items-center gap-3 text-center sm:text-left">
+                    <div class="w-12 h-12 rounded-2xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
+                        <i class="fa-solid fa-map-location-dot text-2xl"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">Peta Petualangan Teknik Dasar Bola Basket</h2>
+                        <p class="text-xs sm:text-sm text-slate-400">Klik <span class="text-orange-400 font-bold">Stage yang menyala</span> secara berurutan untuk membuka materi, video, dan tantangan kuis!</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
+                        <i class="fa-solid fa-circle-check mr-1"></i> Selesai: <span id="map-completed-count">0</span>/20
+                    </span>
+                    <button onclick="openStage(currentUnlockedStage)" class="btn-game bg-orange-500 hover:bg-orange-400 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-2">
+                        <span>Lanjut Stage <span id="btn-next-stage-num">1</span></span>
+                        <i class="fa-solid fa-play"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- KANVAS PETA LAPANGAN BASKET (RESPONSIVE) -->
+            <div class="relative w-full rounded-3xl overflow-hidden border-4 border-slate-800 shadow-2xl court-wood p-4 sm:p-8">
+                
+                <!-- Garis-Garis Lapangan Basket Dekoratif (SVG Background) -->
+                <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-35" viewBox="0 0 1000 600" preserveAspectRatio="none">
+                    <!-- Garis Luar -->
+                    <rect x="20" y="20" width="960" height="560" fill="none" stroke="#ffffff" stroke-width="6" rx="12"/>
+                    <!-- Garis Tengah -->
+                    <line x1="500" y1="20" x2="500" y2="580" stroke="#ffffff" stroke-width="5"/>
+                    <circle cx="500" cy="300" r="75" fill="none" stroke="#ffffff" stroke-width="5"/>
+                    <circle cx="500" cy="300" r="20" fill="#ffffff" fill-opacity="0.3"/>
+                    <!-- Area Three Point Kiri & Kanan -->
+                    <path d="M 20 90 L 140 90 A 210 210 0 0 1 140 510 L 20 510" fill="none" stroke="#ffffff" stroke-width="5"/>
+                    <path d="M 980 90 L 860 90 A 210 210 0 0 0 860 510 L 980 510" fill="none" stroke="#ffffff" stroke-width="5"/>
+                    <!-- Key / Paint Area Kiri & Kanan -->
+                    <rect x="20" y="210" width="170" height="180" fill="#1e3a8a" fill-opacity="0.35" stroke="#ffffff" stroke-width="4"/>
+                    <rect x="810" y="210" width="170" height="180" fill="#1e3a8a" fill-opacity="0.35" stroke="#ffffff" stroke-width="4"/>
+                </svg>
+
+                <!-- Legenda Tipe Stage -->
+                <div class="relative z-10 flex flex-wrap items-center justify-center gap-2 sm:gap-4 mb-6 bg-slate-950/70 backdrop-blur-md py-2 px-4 rounded-2xl border border-white/10 w-fit mx-auto text-xs">
+                    <span class="flex items-center gap-1.5 text-slate-200"><span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span> Info & Materi</span>
+                    <span class="flex items-center gap-1.5 text-slate-200"><span class="w-3 h-3 rounded-full bg-purple-500 inline-block"></span> Video Interaktif</span>
+                    <span class="flex items-center gap-1.5 text-slate-200"><span class="w-3 h-3 rounded-full bg-orange-500 inline-block"></span> Tantangan Kuis</span>
+                    <span class="flex items-center gap-1.5 text-slate-200"><span class="w-3 h-3 rounded-full bg-rose-600 inline-block"></span> Boss Stage</span>
+                    <span class="flex items-center gap-1.5 text-slate-200"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Selesai</span>
+                </div>
+
+                <!-- GRID JALUR 20 STAGE GAME MAP -->
+                <div id="map-nodes-container" class="relative z-10 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6 py-2">
+                    <!-- Di-render secara dinamis oleh JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: STAGE CONTENT MODAL / SLIDE VIEWER (16:9 Presentation Feel) -->
+        <section id="stage-view" class="hidden w-full max-w-5xl mx-auto">
+            <div class="bg-slate-900 border-2 border-slate-700/80 rounded-3xl overflow-hidden shadow-2xl flex flex-col">
+                
+                <!-- Header Slide -->
+                <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-5 py-3.5 border-b border-slate-700 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span id="stage-badge" class="px-3 py-1 rounded-lg bg-orange-500 text-white font-game font-bold text-xs sm:text-sm shadow">
+                            STAGE 1 / 20
+                        </span>
+                        <span id="stage-category" class="text-xs font-semibold uppercase tracking-wider text-amber-400">
+                            COVER GAME
+                        </span>
+                    </div>
+                    <button onclick="closeStage()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 border border-slate-700 transition">
+                        <i class="fa-solid fa-map"></i>
+                        <span>Kembali ke Peta</span>
+                    </button>
+                </div>
+
+                <!-- Body Slide (Layout 2 Kolom seperti Slide Presentasi 16:9) -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[460px]">
+                    
+                    <!-- Kolom Visual Karakter SMA Negeri Indonesia (Kiri/Atas) -->
+                    <div id="stage-visual-panel" class="lg:col-span-4 bg-gradient-to-b from-blue-950 via-slate-900 to-slate-950 p-6 flex flex-col items-center justify-between border-b lg:border-b-0 lg:border-r border-slate-800 relative overflow-hidden">
+                        <!-- Dekorasi Cahaya Latar -->
+                        <div class="absolute -top-10 -left-10 w-40 h-40 bg-orange-500/20 rounded-full blur-2xl pointer-events-none"></div>
+                        <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-blue-500/20 rounded-full blur-2xl pointer-events-none"></div>
+
+                        <!-- Label Karakter -->
+                        <div class="w-full flex justify-between items-center z-10">
+                            <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/10 text-slate-200 border border-white/10">
+                                <i class="fa-solid fa-user-graduate text-orange-400 mr-1"></i> SMAN 19 Gowa
+                            </span>
+                            <span id="stage-pose-tag" class="text-[11px] text-slate-400 font-medium">Pose Siap</span>
+                        </div>
+
+                        <!-- Ilustrasi SVG Karakter Siswa Berseragam Putih Abu-Abu SMA Negeri -->
+                        <div id="character-illustration" class="my-4 w-48 h-56 flex items-center justify-center z-10 animate-float">
+                            <!-- Diisi SVG dinamis sesuai stage -->
+                        </div>
+
+                        <!-- Dialog / Tip Karakter -->
+                        <div class="w-full bg-slate-800/90 border border-slate-700 rounded-2xl p-3.5 z-10 relative">
+                            <div class="text-xs font-bold text-orange-400 mb-1 flex items-center gap-1.5">
+                                <i class="fa-solid fa-comment-dots"></i>
+                                <span id="character-name">Raka (Kapten Tim Basket SMA)</span>
+                            </div>
+                            <p id="character-quote" class="text-xs text-slate-200 leading-relaxed italic">
+                                "Selamat datang di Basketball Quest! Mari kita taklukkan semua teknik dasar bola basket!"
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Kolom Konten Materi / Aktivitas Interaktif LUMI (Kanan/Bawah) -->
+                    <div class="lg:col-span-8 p-5 sm:p-8 flex flex-col justify-between bg-slate-900/50">
+                        <div id="stage-content-area" class="flex-1 flex flex-col justify-center">
+                            <!-- Konten dinamis di-render di sini -->
+                        </div>
+
+                        <!-- Footer Navigasi Slide -->
+                        <div id="stage-footer-controls" class="mt-6 pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                            <button id="btn-prev-stage" onclick="navigateStage(-1)" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm flex items-center gap-2 transition disabled:opacity-40 disabled:pointer-events-none">
+                                <i class="fa-solid fa-arrow-left"></i>
+                                <span>Sebelumnya</span>
+                            </button>
+
+                            <div id="stage-feedback-msg" class="text-xs sm:text-sm font-semibold text-center flex-1"></div>
+
+                            <button id="btn-complete-stage" onclick="completeCurrentStage()" class="btn-game bg-orange-500 hover:bg-orange-400 text-white font-bold text-sm px-6 py-2.5 rounded-xl flex items-center gap-2">
+                                <span id="btn-complete-text">Lanjut ke Stage Berikutnya</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL PESAN / KONFIRMASI KUSTOM (Pengganti alert/confirm) -->
+    <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl text-center">
+            <div id="modal-icon" class="w-16 h-16 rounded-2xl bg-orange-500/20 text-orange-400 flex items-center justify-center text-3xl mx-auto mb-4">
+                <i class="fa-solid fa-circle-info"></i>
+            </div>
+            <h3 id="modal-title" class="text-xl font-bold text-white mb-2">Judul Pesan</h3>
+            <p id="modal-body" class="text-sm text-slate-300 mb-6 leading-relaxed">Isi pesan.</p>
+            <div id="modal-actions" class="flex items-center justify-center gap-3">
+                <button onclick="closeCustomModal()" class="btn-game bg-orange-500 hover:bg-orange-400 text-white font-bold px-6 py-2.5 rounded-xl text-sm">
+                    Mengerti
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. SISTEM AUDIO SINTETIS (TONE.JS)
+        // ==========================================
+        let soundEnabled = true;
+        let synth = null;
+
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -8;
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (!synth) return;
+                if (Tone.context.state !== 'running') Tone.start();
+
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "32n", now);
+                } else if (type === 'correct') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
+                    synth.triggerAttackRelease("C6", "8n", now + 0.12);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease(["E3", "Bb2"], "8n", now);
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "8n", now);
+                    synth.triggerAttackRelease(["D5", "F#5", "A5", "D6"], "4n", now + 0.2);
+                }
+            } catch (e) {
+                // Abaikan error audio jika browser memblokir autoplay
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            icon.className = soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark text-rose-400';
+            if (soundEnabled) playSound('click');
+        }
+
+        // ==========================================
+        // 2. GENERATOR ILUSTRASI KARAKTER SMA NEGERI (SVG)
+        // ==========================================
+        function getStudentSVG(variant) {
+            // Variasi karakter siswa & siswi SMA Negeri Indonesia berseragam Putih Abu-Abu + Badge OSIS & Merah Putih
+            const isFemale = variant % 2 === 0;
+            const hasHijab = variant === 2 || variant === 6 || variant === 16;
+            const holdingBall = [1, 5, 7, 10, 12, 16, 20].includes(variant);
+            const hasTrophy = variant === 20;
+            const hasWhistle = variant === 15;
+            const hasClipboard = variant === 2 || variant === 8 || variant === 14;
+
+            return `
+            <svg viewBox="0 0 220 260" class="w-full h-full drop-shadow-2xl">
+                <!-- Latar Lingkaran Aura -->
+                <circle cx="110" cy="135" r="95" fill="url(#auraGrad)" opacity="0.25"/>
+                <defs>
+                    <linearGradient id="auraGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#f97316"/>
+                        <stop offset="100%" stop-color="#3b82f6"/>
+                    </linearGradient>
+                    <radialGradient id="ballGrad" cx="35%" cy="35%" r="65%">
+                        <stop offset="0%" stop-color="#fb923c"/>
+                        <stop offset="70%" stop-color="#ea580c"/>
+                        <stop offset="100%" stop-color="#9a3412"/>
+                    </radialGradient>
+                </defs>
+
+                <!-- Celana / Rok Abu-Abu SMA -->
+                <path d="M72 185 L148 185 L155 250 L65 250 Z" fill="#64748b"/>
+                <line x1="110" y1="190" x2="110" y2="250" stroke="#475569" stroke-width="3"/>
+                <!-- Sabuk Hitam -->
+                <rect x="72" y="180" width="76" height="8" rx="2" fill="#1e293b"/>
+                <rect x="104" y="179" width="12" height="10" rx="2" fill="#cbd5e1"/>
+
+                <!-- Kemeja Putih Seragam SMA -->
+                <path d="M62 112 Q110 102 158 112 L150 182 L70 182 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+                <!-- Kerah & Dasi Abu-Abu SMA -->
+                <polygon points="95,108 110,124 102,130" fill="#e2e8f0"/>
+                <polygon points="125,108 110,124 118,130" fill="#e2e8f0"/>
+                <polygon points="106,122 114,122 117,165 110,173 103,165" fill="#475569"/>
+                <!-- Saku Kiri & Badge OSIS SMA -->
+                <rect x="122" y="132" width="20" height="22" rx="3" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+                <circle cx="132" cy="143" r="5" fill="#eab308"/>
+                <!-- Badge Bendera Merah Putih di Dada Kanan -->
+                <rect x="78" y="133" width="14" height="5" fill="#ef4444"/>
+                <rect x="78" y="138" width="14" height="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.5"/>
+
+                <!-- Lengan Kiri & Kanan (Dinamis) -->
+                ${holdingBall ? `
+                    <path d="M62 115 Q42 140 68 158" fill="none" stroke="#f8fafc" stroke-width="16" stroke-linecap="round"/>
+                    <path d="M158 115 Q178 140 152 158" fill="none" stroke="#f8fafc" stroke-width="16" stroke-linecap="round"/>
+                ` : `
+                    <path d="M62 115 L46 165" fill="none" stroke="#f8fafc" stroke-width="16" stroke-linecap="round"/>
+                    <path d="M158 115 L176 155" fill="none" stroke="#f8fafc" stroke-width="16" stroke-linecap="round"/>
+                    <circle cx="46" cy="168" r="7" fill="#f1c27d"/>
+                    <circle cx="176" cy="158" r="7" fill="#f1c27d"/>
+                `}
+
+                <!-- Leher & Kepala -->
+                <rect x="101" y="92" width="18" height="20" rx="6" fill="#e0ac69"/>
+                
+                ${hasHijab ? `
+                    <!-- Hijab Putih Sekolah -->
+                    <path d="M72 72 C72 35, 148 35, 148 72 L154 128 Q110 142 66 128 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+                ` : ''}
+
+                <!-- Wajah -->
+                <ellipse cx="110" cy="72" rx="28" ry="32" fill="#f1c27d"/>
+                
+                ${!hasHijab ? (isFemale ? `
+                    <!-- Rambut Siswi Sebahu -->
+                    <path d="M80 68 C80 34, 140 34, 140 68 L144 102 L134 102 L134 68 Q110 52 86 68 L86 102 L76 102 Z" fill="#1e293b"/>
+                ` : `
+                    <!-- Rambut Siswa Rapi -->
+                    <path d="M81 65 C81 33, 139 33, 139 65 Q135 48 110 48 Q85 48 81 65 Z" fill="#1e293b"/>
+                `) : ''}
+
+                <!-- Ekspresi Wajah Ceria & Semangat -->
+                <circle cx="99" cy="70" r="3.2" fill="#1e293b"/>
+                <circle cx="121" cy="70" r="3.2" fill="#1e293b"/>
+                <circle cx="100" cy="69" r="1" fill="#ffffff"/>
+                <circle cx="122" cy="69" r="1" fill="#ffffff"/>
+                <!-- Alis -->
+                <path d="M93 63 Q99 60 104 63" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+                <path d="M116 63 Q121 60 127 63" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+                <!-- Senyum -->
+                <path d="M101 83 Q110 92 119 83" fill="none" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round"/>
+
+                ${hasWhistle ? `
+                    <!-- Peluit Wasit / Evaluasi -->
+                    <line x1="103" y1="112" x2="110" y2="145" stroke="#3b82f6" stroke-width="2.5"/>
+                    <line x1="117" y1="112" x2="110" y2="145" stroke="#3b82f6" stroke-width="2.5"/>
+                    <rect x="104" y="143" width="12" height="8" rx="3" fill="#94a3b8"/>
+                ` : ''}
+
+                ${hasClipboard ? `
+                    <!-- Papan Taktik -->
+                    <rect x="148" y="130" width="38" height="48" rx="4" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/>
+                    <line x1="154" y1="142" x2="180" y2="142" stroke="#f97316" stroke-width="2"/>
+                    <circle cx="160" cy="155" r="3" fill="#ffffff"/>
+                    <circle cx="174" cy="166" r="3" fill="#f97316"/>
+                ` : ''}
+
+                ${holdingBall ? `
+                    <!-- Bola Basket -->
+                    <g transform="translate(110, 162)">
+                        <circle cx="0" cy="0" r="26" fill="url(#ballGrad)" stroke="#7c2d12" stroke-width="2"/>
+                        <path d="M-26 0 L26 0 M0 -26 L0 26" stroke="#431407" stroke-width="1.8"/>
+                        <path d="M-18 -18 Q0 0 -18 18 M18 -18 Q0 0 18 18" fill="none" stroke="#431407" stroke-width="1.8"/>
+                    </g>
+                ` : ''}
+
+                ${hasTrophy ? `
+                    <!-- Piala Juara -->
+                    <g transform="translate(52, 130)">
+                        <path d="M-14 -15 L14 -15 L10 5 Q0 12 -10 5 Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"/>
+                        <rect x="-3" y="8" width="6" height="10" fill="#d97706"/>
+                        <rect x="-10" y="18" width="20" height="5" rx="2" fill="#78350f"/>
+                    </g>
+                ` : ''}
+            </svg>`;
+        }
+
+        // ==========================================
+        // 3. DATA 20 STAGE GAME MAP (SESUAI ALUR LUMI)
+        // ==========================================
+        const STAGES_DATA = [
+            {
+                id: 1,
+                shortTitle: "Start Arena",
+                category: "COVER UTAMA GAME MAP",
+                type: "info",
+                badge: "SMAN 19 GOWA",
+                characterName: "Raka (Kapten Basket SMAN 19 Gowa)",
+                poseTag: "Pose Sambutan",
+                quote: "Halo Sobat Atlet SMAN 19 Gowa! Selamat datang di Basketball Quest Fase E. Siapkan fokusmu untuk menaklukkan 20 pos tantangan!",
+                title: "Selamat Datang di Basketball Quest: Fase E",
+                content: `
+                    <div class="space-y-4">
+                        <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                            Game edukasi interaktif ini dirancang khusus untuk mengasah kemampuan analisis, perancangan strategi, dan penghalusan keterampilan gerak dasar <strong>Permainan Bola Basket</strong> pada mata pelajaran <strong>PJOK Fase E (Kelas X SMA)</strong>.
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                            <div class="bg-slate-800/80 border border-slate-700 p-3.5 rounded-2xl">
+                                <div class="text-orange-400 font-bold text-sm mb-1"><i class="fa-solid fa-layer-group mr-1.5"></i>20 Pos Tantangan</div>
+                                <p class="text-xs text-slate-400">Alur belajar bertahap mulai dari konsep dasar hingga simulasi pertandingan.</p>
+                            </div>
+                            <div class="bg-slate-800/80 border border-slate-700 p-3.5 rounded-2xl">
+                                <div class="text-blue-400 font-bold text-sm mb-1"><i class="fa-solid fa-gamepad mr-1.5"></i>6 Tipe Interaksi</div>
+                                <p class="text-xs text-slate-400">Kuis Pilihan Ganda, Drag & Drop, Hotspots, Isian, Benar/Salah & Boss Stage.</p>
+                            </div>
+                            <div class="bg-slate-800/80 border border-slate-700 p-3.5 rounded-2xl">
+                                <div class="text-emerald-400 font-bold text-sm mb-1"><i class="fa-solid fa-award mr-1.5"></i>Sertifikat Atlet</div>
+                                <p class="text-xs text-slate-400">Selesaikan seluruh pos untuk membuka rangkuman dan sertifikat digital.</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-800/60 border border-orange-500/30 p-3.5 rounded-2xl flex flex-col sm:flex-row items-center gap-3">
+                            <label for="player-name-input" class="text-xs font-bold text-orange-300 whitespace-nowrap">Masukkan Nama Kamu:</label>
+                            <input type="text" id="player-name-input" placeholder="Contoh: Andi Pratama - X MIPA 1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-orange-500">
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 2,
+                shortTitle: "Petunjuk Game",
+                category: "PETUNJUK PENGGUNAAN GAME",
+                type: "info",
+                icon: "fa-book-open",
+                characterName: "Nadia (Manajer Tim Basket)",
+                poseTag: "Menjelaskan Aturan",
+                quote: "Perhatikan aturan mainnya ya! Setiap jawaban benar memberimu +100 poin, sedangkan jawaban keliru mengurangi 1 energi hati.",
+                title: "Cara Bermain & Aturan Petualangan",
+                content: `
+                    <div class="space-y-3 text-sm text-slate-300">
+                        <div class="flex items-start gap-3 bg-slate-800/70 p-3.5 rounded-2xl border border-slate-700">
+                            <span class="w-7 h-7 rounded-lg bg-orange-500 text-white font-bold flex items-center justify-center shrink-0">1</span>
+                            <div>
+                                <strong class="text-white">Ikuti Alur Berurutan:</strong> Buka setiap Stage mulai dari Pos 1 hingga Pos 20 di peta lapangan basket.
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3 bg-slate-800/70 p-3.5 rounded-2xl border border-slate-700">
+                            <span class="w-7 h-7 rounded-lg bg-blue-500 text-white font-bold flex items-center justify-center shrink-0">2</span>
+                            <div>
+                                <strong class="text-white">Pelajari Materi & Video:</strong> Pahami konsep gerak spesifik dan analisis video sebelum menjawab tantangan kuis.
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3 bg-slate-800/70 p-3.5 rounded-2xl border border-slate-700">
+                            <span class="w-7 h-7 rounded-lg bg-emerald-500 text-white font-bold flex items-center justify-center shrink-0">3</span>
+                            <div>
+                                <strong class="text-white">Selesaikan Tantangan Interaktif:</strong> Pada stage kuis, kamu wajib menjawab dengan benar untuk membuka kunci stage berikutnya (+100 Poin).
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3 bg-slate-800/70 p-3.5 rounded-2xl border border-slate-700">
+                            <span class="w-7 h-7 rounded-lg bg-rose-500 text-white font-bold flex items-center justify-center shrink-0">4</span>
+                            <div>
+                                <strong class="text-white">Jaga Energi Hati:</strong> Kamu memiliki 3 hati. Jika habis, energi akan otomatis pulih dengan penalti -50 poin agar kamu tetap bisa belajar!
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 3,
+                shortTitle: "CP & TP Fase E",
+                category: "CAPAIAN & TUJUAN PEMBELAJARAN",
+                type: "info",
+                icon: "fa-bullseye",
+                characterName: "Raka (Kapten Tim Basket SMA)",
+                poseTag: "Fokus Target",
+                quote: "Dalam Kurikulum Merdeka Fase E, kita tidak hanya sekadar bisa bergerak, tetapi mampu merancang dan menghaluskan gerak!",
+                title: "Capaian & Tujuan Pembelajaran PJOK Fase E",
+                content: `
+                    <div class="space-y-4">
+                        <div class="bg-gradient-to-r from-orange-500/20 to-amber-500/10 border border-orange-500/40 p-4 rounded-2xl">
+                            <div class="text-xs font-bold uppercase tracking-wider text-orange-400 mb-1">Capaian Pembelajaran (CP) Fase E</div>
+                            <p class="text-sm sm:text-base font-semibold text-white leading-relaxed">
+                                "Murid merancang, menerapkan, dan menghaluskan keterampilan gerak spesifik di dalam berbagai situasi gerak yang menantang."
+                            </p>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-blue-400 mb-2">Tujuan Pembelajaran (TP):</h4>
+                            <ul class="space-y-2 text-sm text-slate-300">
+                                <li class="flex items-start gap-2.5 bg-slate-800/70 p-3 rounded-xl border border-slate-700">
+                                    <i class="fa-solid fa-circle-check text-emerald-400 mt-1"></i>
+                                    <span><strong>Menganalisis</strong> konsep mekanika gerak spesifik <em>dribbling</em>, <em>passing</em>, <em>shooting</em>, dan <em>pivot</em> dalam bola basket.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5 bg-slate-800/70 p-3 rounded-xl border border-slate-700">
+                                    <i class="fa-solid fa-circle-check text-emerald-400 mt-1"></i>
+                                    <span><strong>Merancang</strong> penerapan kombinasi teknik dasar untuk mengatasi situasi pertahanan lawan yang menantang.</span>
+                                </li>
+                                <li class="flex items-start gap-2.5 bg-slate-800/70 p-3 rounded-xl border border-slate-700">
+                                    <i class="fa-solid fa-circle-check text-emerald-400 mt-1"></i>
+                                    <span><strong>Mengevaluasi & menghaluskan</strong> kesalahan gerak spesifik agar efektif dan sesuai peraturan resmi permainan.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 4,
+                shortTitle: "Pengantar Basket",
+                category: "PENGANTAR MATERI",
+                type: "info",
+                icon: "fa-basketball",
+                characterName: "Nadia (Manajer Tim Basket)",
+                poseTag: "Briefing Lapangan",
+                quote: "Permainan bola basket menuntut pengambilan keputusan sepersekian detik dalam ruang yang sempit dan dinamis.",
+                title: "Hakikat & Karakteristik Permainan Bola Basket",
+                content: `
+                    <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+                        <p>
+                            Bola basket adalah olahraga permainan beregu yang dimainkan oleh dua tim beranggotakan masing-masing <strong>5 pemain di lapangan</strong>. Tujuannya adalah mencetak angka sebanyak-banyaknya ke keranjang lawan dan mencegah lawan mencetak angka.
+                        </p>
+                        <div class="grid grid-cols-2 gap-3 my-2">
+                            <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700 text-center">
+                                <div class="text-xl font-game font-bold text-orange-400">28m × 15m</div>
+                                <div class="text-xs text-slate-400">Ukuran Lapangan Standar FIBA</div>
+                            </div>
+                            <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700 text-center">
+                                <div class="text-xl font-game font-bold text-blue-400">4 × 10 Menit</div>
+                                <div class="text-xs text-slate-400">Durasi Pertandingan (4 Kuarter)</div>
+                            </div>
+                        </div>
+                        <p class="bg-blue-950/60 border border-blue-500/30 p-3 rounded-xl text-xs text-blue-200">
+                            <i class="fa-solid fa-lightbulb text-amber-400 mr-1.5"></i>
+                            <strong>Kunci Penguasaan:</strong> Penguasaan teknik dasar (<em>fundamental skills</em>) yang halus menjadi fondasi utama sebelum pemain menerapkan pola penyerangan maupun pertahanan tim.
+                        </p>
+                    </div>
+                `
+            },
+            {
+                id: 5,
+                shortTitle: "Materi: Dribbling",
+                category: "MATERI 1 • TEKNIK MENGGIRING BOLA",
+                type: "info",
+                icon: "fa-bolt",
+                characterName: "Raka (Kapten Tim Basket SMA)",
+                poseTag: "Pose Crossover Dribble",
+                quote: "Ingat! Pantulkan bola menggunakan ujung jari (finger pads), bukan telapak tangan, dan pandangan selalu menghadap ke depan!",
+                title: "Teknik Dasar Menggiring Bola (Dribbling)",
+                content: `
+                    <div class="space-y-3 text-sm text-slate-300">
+                        <p><em>Dribbling</em> adalah upaya membawa bola dengan cara memantulkannya ke lantai menggunakan satu tangan secara bergantian atau terus-menerus.</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                                <div class="font-bold text-orange-400 text-xs uppercase mb-1">1. High / Speed Dribble</div>
+                                <p class="text-xs text-slate-300">Pantulan setinggi pinggang untuk berlari cepat saat lapangan terbuka (<em>fast break</em>).</p>
+                            </div>
+                            <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                                <div class="font-bold text-blue-400 text-xs uppercase mb-1">2. Low / Control Dribble</div>
+                                <p class="text-xs text-slate-300">Pantulan rendah di bawah lutut dengan tubuh merendah untuk melindungi bola dari penjagaan ketat.</p>
+                            </div>
+                            <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                                <div class="font-bold text-emerald-400 text-xs uppercase mb-1">3. Crossover Dribble</div>
+                                <p class="text-xs text-slate-300">Memindahkan pantulan bola menyilang dari satu tangan ke tangan lain untuk mengecoh lawan.</p>
+                            </div>
+                        </div>
+                        <div class="bg-rose-950/40 border border-rose-500/30 p-3 rounded-xl text-xs text-rose-200">
+                            <strong>Kesalahan Umum:</strong> Menunduk melihat bola (<em>head down</em>) dan memukul bola dengan telapak tangan sehingga kontrol bola hilang.
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 6,
+                shortTitle: "Kuis 1: Pilihan Ganda",
+                category: "EVALUASI 1 • MULTIPLE CHOICE",
+                type: "mcq",
+                icon: "fa-circle-question",
+                characterName: "Nadia (Manajer Tim Basket)",
+                poseTag: "Pose Berpikir Kritis",
+                quote: "Analisis situasi pertahanan lawan pada soal ini, lalu pilih teknik dribble yang paling tepat!",
+                title: "Tantangan 1: Pilihan Ganda Situasional",
+                question: "Saat kamu menggiring bola melewati garis tengah, seorang pemain bertahan lawan melakukan penjagaan sangat rapat (tight pressing) dan mencoba merebut bola. Modifikasi keterampilan gerak dribbling manakah yang paling tepat kamu terapkan?",
+                options: [
+                    "High dribble dengan berlari tegak agar cepat melewati lawan",
+                    "Low control dribble dengan merendahkan titik berat tubuh dan melindungi bola dengan tangan bebas",
+                    "Memantulkan bola menggunakan dua tangan secara bersamaan agar lebih kuat",
+                    "Melihat terus ke arah bola agar pantulan tidak mengenai kaki lawan"
+                ],
+                correctIndex: 1,
+                explanation: "Tepat sekali! Low control dribble menurunkan titik pusat gravitasi sehingga keseimbangan terjaga dan bola terlindungi oleh tubuh serta lengan bebas (arm bar) dari jangkauan lawan."
+            },
+            {
+                id: 7,
+                shortTitle: "Materi: Passing",
+                category: "MATERI 2 • TEKNIK MENGOPER BOLA",
+                type: "info",
+                icon: "fa-people-arrows",
+                characterName: "Raka & Nadia",
+                poseTag: "Peragaan Chest Pass",
+                quote: "Operan yang baik selalu diawali dengan langkah kaki ke depan (step-in) dan diakhiri lecutan pergelangan tangan (snap)!",
+                title: "Teknik Dasar Mengoper Bola (Passing)",
+                content: `
+                    <div class="space-y-3 text-sm text-slate-300">
+                        <p><em>Passing</em> adalah teknik memindahkan bola kepada rekan satu tim untuk membangun serangan dan mencari ruang tembak terbaik.</p>
+                        <div class="space-y-2">
+                            <div class="bg-slate-800/80 p-3 rounded-xl border-l-4 border-orange-500">
+                                <strong class="text-white text-xs sm:text-sm">1. Chest Pass (Operan Setinggi Dada):</strong>
+                                <p class="text-xs text-slate-300 mt-0.5">Operan lurus dan cepat setinggi dada. Digunakan saat jalur operan terbuka tanpa penghalang.</p>
+                            </div>
+                            <div class="bg-slate-800/80 p-3 rounded-xl border-l-4 border-blue-500">
+                                <strong class="text-white text-xs sm:text-sm">2. Bounce Pass (Operan Pantul):</strong>
+                                <p class="text-xs text-slate-300 mt-0.5">Memantulkan bola 2/3 jarak ke arah penerima. Efektif melewati pemain bertahan bertubuh tinggi yang mengangkat tangan.</p>
+                            </div>
+                            <div class="bg-slate-800/80 p-3 rounded-xl border-l-4 border-emerald-500">
+                                <strong class="text-white text-xs sm:text-sm">3. Overhead Pass (Operan Atas Kepala):</strong>
+                                <p class="text-xs text-slate-300 mt-0.5">Operan dari atas kepala untuk jarak jauh (<em>outlet pass</em>) atau mengumpan ke pemain <em>post</em> di dalam area kunci.</p>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 8,
+                shortTitle: "Video Interaktif",
+                category: "VIDEO PEMBELAJARAN & ANALISIS GERAK",
+                type: "video",
+                icon: "fa-film",
+                characterName: "Raka (Kapten Tim Basket SMA)",
+                poseTag: "Analis Video Taktik",
+                quote: "Amati simulasi lintasan dan biomekanika gerak pada layar analisis di samping, lalu jawab pertanyaan cek pemahaman di bawahnya!",
+                title: "Analisis Visual Biomekanika Dribbling & Passing",
+                videoStep: 0,
+                question: "Berdasarkan simulasi analisis gerak di atas, ke arah manakah posisi ibu jari (thumbs) setelah melakukan lecutan akhir (follow-through) pada Chest Pass yang benar?",
+                options: [
+                    "Menghadap ke atas langit-langit",
+                    "Menghadap ke bawah lantai dan telapak tangan mengarah ke luar",
+                    "Menempel rapat di dada"
+                ],
+                correctIndex: 1
+            },
+            {
+                id: 9,
+                shortTitle: "Kuis 2: Drag & Drop",
+                category: "EVALUASI 2 • DRAG & DROP / SERET & LEPAS",
+                type: "dragdrop",
+                icon: "fa-hand-pointer",
+                characterName: "Nadia (Manajer Tim Basket)",
+                poseTag: "Papan Strategi",
+                quote: "Seret (Drag) kartu jenis operan ke kotak situasi pertahanan yang tepat, atau klik berpasangan!",
+                title: "Tantangan 2: Seret & Lepas (Drag & Drop) Taktik Operan",
+                pairs: [
+                    { id: "p1", situation: "Lawan tinggi mengangkat kedua tangan di depanmu", correctPass: "Bounce Pass" },
+                    { id: "p2", situation: "Rekan tim berlari bebas tanpa penjagaan di jarak dekat", correctPass: "Chest Pass" },
+                    { id: "p3", situation: "Mengirim bola jauh dari area pertahanan ke depan (Fast Break)", correctPass: "Overhead Pass" }
+                ]
+            },
+            {
+                id: 10,
+                shortTitle: "Materi: Shooting",
+                category: "MATERI 3 • TEKNIK MENEMBAK BOLA",
+                type: "info",
+                icon: "fa-bullseye",
+                characterName: "Raka (Kapten Tim Basket SMA)",
+                poseTag: "Pose Jump Shot",
+                quote: "Gunakan rumus B-E-E-F agar akurasi tembakanmu konsisten dan membentuk lintasan parabola (arc) yang indah!",
+                title: "Teknik Dasar Menembak Bola (Shooting - Prinsip BEEF)",
+                content: `
+                    <div class="space-y-3 text-sm text-slate-300">
+                        <p><em>Shooting</em> adalah keterampilan akhir untuk memasukkan bola ke ring basket guna mencetak poin (1, 2, atau 3 poin). Kunci penghalusan gerak <em>shooting</em> adalah prinsip <strong>B-E-E-F</strong>:</p>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                                <span class="text-orange-400 font-game font-bold text-base">B - Balance</span>
+                                <p class="text-xs text-slate-300 mt-1">Kaki dibuka selebar bahu, lutut sedikit ditekuk untuk tumpuan seimbang.</p>
+                            </div>
+                            <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                                <span class="text-blue-400 font-game font-bold text-base">E - Eyes</span>
+                                <p class="text-xs text-slate-300 mt-1">Pandangan fokus tertuju pada target (bagian depan/belakang ring basket).</p>
+                            </div>
+                            <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                                <span class="text-emerald-400 font-game font-bold text-base">E - Elbow</span>
+                                <p class="text-xs text-slate-300 mt-1">Siku tangan penembak membentuk sudut ±90° sejajar di bawah bola.</p>
+                            </div>
+                            <div class="bg-slate-800 p-3 rounded-xl border border-slate-700">
+                                <span class="text-amber-400 font-game font-bold text-base">F - Follow-Through</span>
+                                <p class="text-xs text-slate-300 mt-1">Lecutan pergelangan tangan (<em>goose neck</em>) menghasilkan putaran balik (<em>backspin</em>).</p>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 11,
+                shortTitle: "Kuis 3: Hotspots",
+                category: "EVALUASI 3 • IMAGE HOTSPOTS",
+                type: "hotspots",
+                icon: "fa-crosshairs",
+                characterName: "Nadia (Manajer Tim Basket)",
+                poseTag: "Analisis Biomekanika",
+                quote: "Klik keempat titik hotspot menyala pada diagram posisi menembak untuk memeriksa detail mekanika geraknya!",
+                title: "Tantangan 3: Eksplorasi Titik Kritis Shooting (Hotspots)",
+                spots: [
+                    { id: 1, x: 52, y: 22, label: "1. Pandangan Mata (Eyes)", desc: "Mata mengunci target ring sejak bola diangkat hingga bola masuk, tidak mengikuti arah bola secara pasif." },
+                    { id: 2, x: 64, y: 36, label: "2. Pergelangan Tangan (Follow-Through)", desc: "Pergelangan tangan rileks menekuk ke bawah (posisi leher angsa) setelah melepas bola untuk menciptakan backspin." },
+                    { id: 3, x: 58, y: 50, label: "3. Sudut Siku (Elbow 90°)", desc: "Siku tidak melebar ke samping agar dorongan tenaga lurus satu garis menuju keranjang." },
+                    { id: 4, x: 48, y: 78, label: "4. Keseimbangan Kaki (Balance)", desc: "Lutut mengeper saat menolak ke atas untuk mentransfer energi dari kaki ke ujung jari." }
+                ]
+            },
+            {
+                id: 12,
+                shortTitle: "Materi: Pivot",
+                category: "MATERI 4 • PIVOT & FOOTWORK",
+                type: "info",
+                icon: "fa-shoe-prints",
+                characterName: "Raka (Kapten Tim Basket SMA)",
+                poseTag: "Pose Pivot Melindungi Bola",
+                quote: "Saat berhenti melakukan dribble, pivot adalah penyelamatmu agar tidak terkena pelanggaran traveling!",
+                title: "Teknik Dasar Pivot & Gerak Kaki (Footwork)",
+                content: `
+                    <div class="space-y-3 text-sm text-slate-300">
+                        <p><strong>Pivot</strong> adalah gerakan memutar badan ke segala arah dengan bertumpu pada <strong>satu kaki sebagai poros</strong>, sementara kaki lainnya melangkah untuk melindungi bola atau mencari celah operan/tembakan.</p>
+                        <div class="bg-slate-800/80 p-3.5 rounded-2xl border border-slate-700 space-y-2">
+                            <div class="font-bold text-orange-400 text-xs uppercase">Aturan Penting Pivot (FIBA):</div>
+                            <ul class="list-disc list-inside text-xs space-y-1.5 text-slate-300">
+                                <li>Kaki yang menjadi poros (<em>pivot foot</em>) <strong>tidak boleh bergeser atau terangkat</strong> sebelum bola lepas dari tangan untuk dioper atau ditembakkan.</li>
+                                <li>Jika ingin melakukan <em>dribble</em> setelah melakukan pivot, <strong>bola harus dilepaskan dari tangan terlebih dahulu</strong> sebelum kaki poros terangkat dari lantai.</li>
+                                <li>Melanggar aturan poros kaki akan mengakibatkan pelanggaran <strong>Traveling</strong> (bola berpindah ke lawan).</li>
+                            </ul>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 13,
+                shortTitle: "Kuis 4: Isian Rumpang",
+                category: "EVALUASI 4 • FILL IN THE BLANKS",
+                type: "fillblanks",
+                icon: "fa-pen-to-square",
+                characterName: "Nadia (Manajer Tim Basket)",
+                poseTag: "Uji Konsep & Aturan",
+                quote: "Lengkapi kalimat rumpang di samping dengan kata kunci teknik dan peraturan bola basket yang tepat!",
+                title: "Tantangan 4: Lengkapi Kalimat Rumpang",
+                blanks: [
+                    {
+                        prefix: "1. Gerakan memutar badan dengan bertumpu pada satu kaki sebagai poros untuk melindungi bola disebut ",
+                        answer: "pivot",
+                        options: ["pivot", "rebound", "screen"],
+                        suffix: "."
+                    },
+                    {
+                        prefix: "2. Jika pemain mengangkat atau menggeser kaki poros sebelum melepaskan bola, wasit akan meniup pelanggaran ",
+                        answer: "traveling",
+                        options: ["double dribble", "traveling", "foul"],
+                        suffix: "."
+                    },
+                    {
+                        prefix: "3. Lecutan pergelangan tangan pada akhir tembakan menghasilkan putaran bola ke belakang yang disebut ",
+                        answer: "backspin",
+                        options: ["topspin", "backspin", "sidespin"],
+                        suffix: "."
+                    }
+                ]
+            },
+            {
+                id: 14,
+                shortTitle: "Materi: Kombinasi",
+                category: "MATERI 5 • MERANCANG & MENGHALUSKAN GERAK",
+                type: "info",
+                icon: "fa-chess-knight",
+                characterName: "Raka & Nadia",
+                poseTag: "Merancang Strategi",
+                quote: "Sekarang kita gabungkan seluruh keterampilan! Situasi menantang membutuhkan transisi gerak yang mulus.",
+                title: "Merancang & Menghaluskan Kombinasi Gerak",
+                content: `
+                    <div class="space-y-3 text-sm text-slate-300">
+                        <p>Dalam permainan sesungguhnya, keterampilan teknik dasar tidak berdiri sendiri, melainkan dirangkai dalam <strong>Triple Threat Position</strong> (posisi siap menembak, mengoper, atau menggiring).</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="bg-slate-800/80 p-3.5 rounded-2xl border border-blue-500/30">
+                                <div class="font-bold text-blue-400 text-xs uppercase mb-1">Skenario A: Penjaga Maju Rapat</div>
+                                <p class="text-xs text-slate-300">Gunakan <strong>Crossover Low Dribble</strong> melewati sisi samping lawan, lalu akhiri dengan <strong>Lay-Up</strong> ke arah ring.</p>
+                            </div>
+                            <div class="bg-slate-800/80 p-3.5 rounded-2xl border border-orange-500/30">
+                                <div class="font-bold text-orange-400 text-xs uppercase mb-1">Skenario B: Penjaga Mundur (Sagging)</div>
+                                <p class="text-xs text-slate-300">Manfaatkan ruang terbuka dengan melakukan <strong>Pivot</strong> menyeimbangkan tubuh, lalu eksekusi <strong>Jump Shot</strong>.</p>
+                            </div>
+                        </div>
+                        <p class="text-xs text-emerald-300 bg-emerald-950/50 border border-emerald-500/30 p-3 rounded-xl">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>
+                            <strong>Penghalusan Gerak:</strong> Dilakukan dengan mengurangi gerakan tambahan yang tidak perlu dan menjaga irama transisi dari menerima bola hingga eksekusi.
+                        </p>
+                    </div>
+                `
+            },
+            {
+                id: 15,
+                shortTitle: "Kuis 5: Benar/Salah",
+                category: "EVALUASI 5 • TRUE / FALSE QUESTIONS",
+                type: "truefalse",
+                icon: "fa-scale-balanced",
+                characterName: "Raka (Wasit Simulasi)",
+                poseTag: "Pose Wasit Sekolah",
+                quote: "Tentukan apakah pernyataan analisis kesalahan gerak berikut BENAR atau SALAH!",
+                title: "Tantangan 5: Analisis Benar atau Salah",
+                statements: [
+                    {
+                        text: "Saat melakukan tembakan Lay-Up dari sisi kanan ring, tolakan kaki terakhir yang paling efektif menggunakan kaki kanan.",
+                        isTrue: false,
+                        feedback: "SALAH! Lay-up sisi kanan menggunakan tolakan kaki KIRI (langkah kanan-kiri-lompat) agar lutut kanan terangkat melindungi bola."
+                    },
+                    {
+                        text: "Ketika menghadapi lawan yang melakukan double team (penjagaan dua orang), melakukan pivot untuk melindungi bola dan mencari rekan terbuka via bounce/overhead pass adalah keputusan tepat.",
+                        isTrue: true,
+                        feedback: "BENAR! Pivot melindungi bola dari sergapan dua lawan sekaligus membuka sudut pandang operan."
+                    }
+                ]
+            },
+            {
+                id: 16,
+                shortTitle: "Boss Stage: 5 Detik!",
+                category: "EVALUASI 6 • BOSS STAGE SCENARIO",
+                type: "boss",
+                icon: "fa-fire-flame-curved",
+                characterName: "Nadia (Playmaker Tim)",
+                poseTag: "Detik Krusial 00:05",
+                quote: "Skor imbang 68-68! Waktu tersisa 5 detik! Rancang keputusan gerak terbaik untuk memenangkan pertandingan!",
+                title: "BOSS STAGE: Keputusan 5 Detik Terakhir!",
+                scenario: "Kamu menerima bola di garis tiga angka. Satu pemain bertahan bertubuh tinggi langsung berlari mendekatimu dengan tangan terangkat untuk memblok tembakan, sementara rekan satu timmu memotong (cutting) bebas di bawah ring. Apa rangkaian gerak terbaik yang kamu rancang?",
+                options: [
+                    {
+                        text: "Langsung memaksakan Jump Shot di depan wajah lawan yang tinggi",
+                        correct: false,
+                        reason: "Beresiko tinggi terkena blok lawan karena jarak penjagaan terlalu rapat."
+                    },
+                    {
+                        text: "Lakukan tipuan tembakan (Pump Fake), pivot melindungi bola, lalu kirim Bounce Pass cepat ke rekan yang bebas di bawah ring",
+                        correct: true,
+                        reason: "BRILIAN! Pump fake memancing lompatan lawan, pivot menjaga keseimbangan, dan bounce pass memastikan poin mudah!"
+                    },
+                    {
+                        text: "Melakukan high dribble mundur ke arah tengah lapangan hingga waktu habis",
+                        correct: false,
+                        reason: "Waktu hanya 5 detik, mundur menjauhi ring akan membuat tim kehilangan peluang mencetak angka kemenangan."
+                    }
+                ]
+            },
+            {
+                id: 17,
+                shortTitle: "Refleksi & Rangkuman",
+                category: "REFLEKSI & RANGKUMAN MATERI",
+                type: "info",
+                icon: "fa-clipboard-check",
+                characterName: "Raka & Nadia",
+                poseTag: "Istirahat & Refleksi",
+                quote: "Luar biasa! Kamu telah menaklukkan seluruh tantangan teknis dan taktis. Mari kita rangkum pembelajaran hari ini!",
+                title: "Rangkuman & Refleksi Diri Pembelajaran",
+                content: `
+                    <div class="space-y-3 text-sm text-slate-300">
+                        <div class="bg-slate-800/90 p-4 rounded-2xl border border-slate-700 space-y-2">
+                            <h4 class="font-bold text-orange-400 text-xs uppercase tracking-wider">Intisari Penguasaan Gerak Bola Basket:</h4>
+                            <ul class="list-disc list-inside text-xs sm:text-sm space-y-1 text-slate-200">
+                                <li><strong>Dribbling:</strong> Gunakan ujung jari, kepala tegak, sesuaikan ketinggian pantulan dengan tekanan lawan.</li>
+                                <li><strong>Passing:</strong> Pilih jenis operan (<em>Chest, Bounce, Overhead</em>) sesuai posisi penghalang.</li>
+                                <li><strong>Shooting:</strong> Terapkan prinsip <em>B-E-E-F</em> untuk konsistensi akurasi tembakan.</li>
+                                <li><strong>Pivot:</strong> Jaga satu kaki tetap menjadi poros agar terhindar dari <em>traveling</em>.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-blue-950/50 border border-blue-500/30 p-3.5 rounded-2xl">
+                            <div class="text-xs font-bold text-blue-300 mb-1">Pertanyaan Refleksi Murid:</div>
+                            <p class="text-xs text-slate-300 italic">"Teknik dasar manakah yang menurutmu paling perlu kamu latih secara berulang di lapangan sekolah agar gerakmu semakin halus? Tuliskan target latihanmu!"</p>
+                            <input type="text" placeholder="Contoh: Saya ingin melatih akurasi follow-through shooting..." class="mt-2 w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-blue-400">
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 18,
+                shortTitle: "Daftar Referensi",
+                category: "REFERENSI & SUMBER BELAJAR",
+                type: "info",
+                icon: "fa-book-bookmark",
+                characterName: "Nadia (Manajer Tim Basket)",
+                poseTag: "Perpustakaan Olahraga",
+                quote: "Belajar PJOK akan semakin kuat jika didukung referensi akademik dan peraturan resmi olahraga!",
+                title: "Daftar Referensi & Sumber Belajar",
+                content: `
+                    <div class="space-y-2.5 text-xs sm:text-sm text-slate-300">
+                        <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 flex items-start gap-3">
+                            <i class="fa-solid fa-book text-orange-400 mt-1"></i>
+                            <div>
+                                <strong class="text-white">Buku Panduan Guru & Siswa PJOK SMA/SMK Kelas X (Fase E)</strong>
+                                <p class="text-xs text-slate-400">Kementerian Pendidikan, Kebudayaan, Riset, dan Teknologi Republik Indonesia (Kurikulum Merdeka).</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 flex items-start gap-3">
+                            <i class="fa-solid fa-scale-balanced text-blue-400 mt-1"></i>
+                            <div>
+                                <strong class="text-white">Official Basketball Rules (Peraturan Resmi Bola Basket)</strong>
+                                <p class="text-xs text-slate-400">Fédération Internationale de Basketball (FIBA) & Persatuan Bola Basket Seluruh Indonesia (PERBASI).</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 flex items-start gap-3">
+                            <i class="fa-solid fa-dumbbell text-emerald-400 mt-1"></i>
+                            <div>
+                                <strong class="text-white">Wissel, Hal. (2012). Basketball: Steps to Success</strong>
+                                <p class="text-xs text-slate-400">Human Kinetics Publishers — Panduan biomekanika keterampilan gerak spesifik bola basket.</p>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 19,
+                shortTitle: "Profil Pengembang",
+                category: "PROFIL PENGEMBANG MEDIA",
+                type: "info",
+                icon: "fa-id-card",
+                characterName: "Raka (Kapten Basket SMAN 19 Gowa)",
+                poseTag: "Apresiasi Guru",
+                quote: "Terima kasih kepada Bapak/Ibu Guru PJOK SMAN 19 Gowa yang telah menghadirkan pembelajaran digital yang seru dan bermakna!",
+                title: "Profil Pengembang Media Pembelajaran",
+                content: `
+                    <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 flex flex-col sm:flex-row items-center gap-5">
+                        <div class="w-24 h-24 rounded-2xl bg-gradient-to-br from-orange-500 to-blue-600 p-1 shrink-0 shadow-lg">
+                            <div class="w-full h-full bg-slate-900 rounded-xl flex items-center justify-center text-3xl text-orange-400">
+                                <i class="fa-solid fa-person-running"></i>
+                            </div>
+                        </div>
+                        <div class="space-y-1.5 text-center sm:text-left">
+                            <span class="px-2.5 py-0.5 rounded-full bg-orange-500/20 text-orange-400 text-[11px] font-bold uppercase">Pendidik PJOK Profesional</span>
+                            <h4 class="text-lg font-bold text-white">Guru PJOK SMA Negeri 19 Gowa</h4>
+                            <p class="text-xs text-slate-300">Pengembang Game Edukasi Interaktif Berbasis Kurikulum Merdeka (Fase E).</p>
+                            <div class="pt-2 flex flex-wrap justify-center sm:justify-start gap-2 text-xs text-slate-400">
+                                <span class="bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><i class="fa-solid fa-school text-blue-400 mr-1"></i> SMA Negeri 19 Gowa</span>
+                                <span class="bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><i class="fa-solid fa-basketball text-orange-400 mr-1"></i> Mapel PJOK</span>
+                            </div>
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 20,
+                shortTitle: "Victory & Sertifikat",
+                category: "HALAMAN KEMENANGAN (VICTORY)",
+                type: "victory",
+                icon: "fa-trophy",
+                characterName: "Tim Juara SMAN 19 Gowa",
+                poseTag: "Selebrasi Juara",
+                quote: "SELAMAT! Kamu resmi menamatkan seluruh 20 Stage Basketball Quest Fase E dengan gemilang!",
+                title: "Misi Selesai! Kamu Layak Menjadi MVP!",
+                content: ""
+            }
+        ];
+
+        // ==========================================
+        // 4. STATE PERMAINAN
+        // ==========================================
+        let currentUnlockedStage = 1;
+        let completedStages = new Set();
+        let activeStageId = null;
+        let score = 0;
+        let lives = 3;
+        let playerName = "Atlet Muda SMA";
+        let stageSolvedState = {}; // Menyimpan status selesai kuis tiap stage
+
+        // ==========================================
+        // 5. RENDER PETA GAME MAP (20 POS)
+        // ==========================================
+        function renderMap() {
+            const container = document.getElementById('map-nodes-container');
+            container.innerHTML = '';
+
+            STAGES_DATA.forEach((stage) => {
+                const isCompleted = completedStages.has(stage.id);
+                const isUnlocked = stage.id <= currentUnlockedStage;
+                const isCurrent = stage.id === currentUnlockedStage && !isCompleted;
+
+                // Warna berdasarkan kategori
+                let badgeColor = "bg-blue-600 border-blue-400";
+                if (stage.type === "video") badgeColor = "bg-purple-600 border-purple-400";
+                else if (["mcq", "dragdrop", "hotspots", "fillblanks", "truefalse"].includes(stage.type)) badgeColor = "bg-orange-500 border-amber-300";
+                else if (stage.type === "boss") badgeColor = "bg-rose-600 border-rose-400";
+                else if (stage.type === "victory") badgeColor = "bg-amber-500 border-yellow-200";
+
+                if (isCompleted) badgeColor = "bg-emerald-600 border-emerald-300";
+                if (!isUnlocked) badgeColor = "bg-slate-800/90 border-slate-600 opacity-60";
+
+                const nodeEl = document.createElement('button');
+                nodeEl.className = `group relative flex flex-col items-center p-3 rounded-2xl border-2 transition-all duration-200 ${
+                    isUnlocked 
+                        ? 'bg-slate-900/85 hover:bg-slate-800 border-white/20 hover:border-orange-400 cursor-pointer shadow-lg hover:-translate-y-1' 
+                        : 'bg-slate-950/60 border-slate-800 cursor-not-allowed'
+                } ${isCurrent ? 'ring-2 ring-orange-400 ring-offset-2 ring-offset-amber-700' : ''}`;
+
+                nodeEl.onclick = () => {
+                    if (isUnlocked) {
+                        playSound('click');
+                        openStage(stage.id);
+                    } else {
+                        playSound('wrong');
+                        showCustomModal(
+                            "Pos Masih Terkunci!",
+                            `Selesaikan terlebih dahulu Stage ${currentUnlockedStage} untuk membuka Stage ${stage.id}.`,
+                            "fa-lock"
+                        );
+                    }
+                };
+
+                nodeEl.innerHTML = `
+                    <!-- Nomor Stage -->
+                    <div class="w-full flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-game font-bold px-2 py-0.5 rounded-md ${isCompleted ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-slate-200'}">
+                            POS ${stage.id}
+                        </span>
+                        ${isCompleted 
+                            ? '<i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>' 
+                            : (!isUnlocked ? '<i class="fa-solid fa-lock text-slate-500 text-xs"></i>' : '<span class="w-2 h-2 rounded-full bg-orange-400 animate-ping"></span>')
+                        }
+                    </div>
+
+                    <!-- Lingkaran Ikon Utama -->
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl ${badgeColor} border-2 flex items-center justify-center text-white text-xl shadow-md mb-2 ${isCurrent ? 'node-active' : ''}">
+                        <i class="fa-solid ${isUnlocked ? stage.icon : 'fa-lock'}"></i>
+                    </div>
+
+                    <!-- Judul Singkat Pos -->
+                    <div class="text-xs font-bold text-center leading-tight ${isUnlocked ? 'text-white group-hover:text-orange-300' : 'text-slate-500'}">
+                        ${stage.shortTitle}
+                    </div>
+                `;
+
+                container.appendChild(nodeEl);
+            });
+
+            // Update HUD
+            document.getElementById('hud-score').textContent = score;
+            document.getElementById('map-completed-count').textContent = completedStages.size;
+            document.getElementById('hud-progress-text').textContent = `${completedStages.size}/20`;
+            document.getElementById('hud-progress-bar').style.width = `${Math.max(5, (completedStages.size / 20) * 100)}%`;
+            document.getElementById('btn-next-stage-num').textContent = currentUnlockedStage;
+
+            // Update Hati
+            const livesContainer = document.getElementById('hud-lives');
+            livesContainer.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                livesContainer.innerHTML += i < lives 
+                    ? '<i class="fa-solid fa-heart"></i>' 
+                    : '<i class="fa-regular fa-heart text-slate-600"></i>';
+            }
+        }
+
+        // ==========================================
+        // 6. BUKA & RENDER KONTEN TIAP STAGE
+        // ==========================================
+        function openStage(stageId) {
+            activeStageId = stageId;
+            const stage = STAGES_DATA.find(s => s.id === stageId);
+            if (!stage) return;
+
+            document.getElementById('map-view').classList.add('hidden');
+            document.getElementById('stage-view').classList.remove('hidden');
+
+            // Header Info
+            document.getElementById('stage-badge').textContent = `STAGE ${stage.id} / 20`;
+            document.getElementById('stage-category').textContent = stage.category;
+            document.getElementById('character-name').textContent = stage.characterName;
+            document.getElementById('stage-pose-tag').textContent = stage.poseTag;
+            document.getElementById('character-quote').textContent = `"${stage.quote}"`;
+            document.getElementById('character-illustration').innerHTML = getStudentSVG(stage.id);
+
+            // Reset Feedback & Tombol
+            const feedbackEl = document.getElementById('stage-feedback-msg');
+            feedbackEl.innerHTML = '';
+            const btnPrev = document.getElementById('btn-prev-stage');
+            btnPrev.disabled = stage.id === 1;
+
+            const btnNext = document.getElementById('btn-complete-stage');
+            const btnNextText = document.getElementById('btn-complete-text');
+
+            const isInteractiveQuiz = ["mcq", "video", "dragdrop", "hotspots", "fillblanks", "truefalse", "boss"].includes(stage.type);
+            const alreadySolved = stageSolvedState[stage.id] === true || completedStages.has(stage.id);
+
+            if (isInteractiveQuiz && !alreadySolved) {
+                btnNext.disabled = true;
+                btnNext.classList.add('opacity-50', 'cursor-not-allowed');
+                btnNextText.textContent = "Selesaikan Tantangan Dulu";
+            } else {
+                btnNext.disabled = false;
+                btnNext.classList.remove('opacity-50', 'cursor-not-allowed');
+                btnNextText.textContent = stage.id === 20 ? "Kembali ke Peta Utama" : "Lanjut ke Stage Berikutnya";
+            }
+
+            // Render Isi Konten Berdasarkan Tipe Stage
+            const contentArea = document.getElementById('stage-content-area');
+
+            if (stage.type === "info") {
+                contentArea.innerHTML = `
+                    <h2 class="text-xl sm:text-2xl font-bold text-white mb-4">${stage.title}</h2>
+                    ${stage.content}
+                `;
+                if (stage.id === 1) {
+                    const nameInput = document.getElementById('player-name-input');
+                    if (playerName !== "Atlet Muda SMA") nameInput.value = playerName;
+                    nameInput.addEventListener('input', (e) => {
+                        playerName = e.target.value.trim() || "Atlet Muda SMA";
+                    });
+                }
+            } else if (stage.type === "mcq") {
+                renderMCQ(stage, contentArea, alreadySolved);
+            } else if (stage.type === "video") {
+                renderInteractiveVideo(stage, contentArea, alreadySolved);
+            } else if (stage.type === "dragdrop") {
+                renderDragDrop(stage, contentArea, alreadySolved);
+            } else if (stage.type === "hotspots") {
+                renderHotspots(stage, contentArea, alreadySolved);
+            } else if (stage.type === "fillblanks") {
+                renderFillBlanks(stage, contentArea, alreadySolved);
+            } else if (stage.type === "truefalse") {
+                renderTrueFalse(stage, contentArea, alreadySolved);
+            } else if (stage.type === "boss") {
+                renderBossStage(stage, contentArea, alreadySolved);
+            } else if (stage.type === "victory") {
+                renderVictory(stage, contentArea);
+            }
+        }
+
+        // --- TIPE A: PILIHAN GANDA (MCQ) ---
+        function renderMCQ(stage, container, alreadySolved) {
+            container.innerHTML = `
+                <h2 class="text-xl sm:text-2xl font-bold text-white mb-3">${stage.title}</h2>
+                <div class="bg-slate-800/80 border border-slate-700 p-4 rounded-2xl text-sm sm:text-base text-slate-200 mb-4 leading-relaxed">
+                    ${stage.question}
+                </div>
+                <div id="mcq-options" class="space-y-2.5">
+                    ${stage.options.map((opt, idx) => `
+                        <button onclick="checkMCQ(${stage.id}, ${idx})" class="w-full text-left p-3.5 rounded-xl border transition flex items-center gap-3 ${
+                            alreadySolved && idx === stage.correctIndex 
+                                ? 'bg-emerald-600/30 border-emerald-400 text-white' 
+                                : 'bg-slate-800/60 hover:bg-slate-800 border-slate-700 text-slate-200'
+                        }">
+                            <span class="w-7 h-7 rounded-lg bg-slate-700 font-bold text-xs flex items-center justify-center shrink-0">${String.fromCharCode(65 + idx)}</span>
+                            <span class="text-xs sm:text-sm">${opt}</span>
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+            if (alreadySolved) {
+                document.getElementById('stage-feedback-msg').innerHTML = `<span class="text-emerald-400"><i class="fa-solid fa-circle-check mr-1"></i> ${stage.explanation}</span>`;
+            }
+        }
+
+        function checkMCQ(stageId, selectedIdx) {
+            const stage = STAGES_DATA.find(s => s.id === stageId);
+            if (stageSolvedState[stageId]) return;
+
+            if (selectedIdx === stage.correctIndex) {
+                playSound('correct');
+                stageSolvedState[stageId] = true;
+                score += 100;
+                renderMap();
+                openStage(stageId);
+            } else {
+                handleWrongAnswer("Jawaban belum tepat! Perhatikan situasi tekanan lawan dan tujuan perlindungan bola.");
+            }
+        }
+
+        // --- TIPE B: VIDEO INTERAKTIF SIMULASI ---
+        function renderInteractiveVideo(stage, container, alreadySolved) {
+            container.innerHTML = `
+                <h2 class="text-xl sm:text-2xl font-bold text-white mb-3">${stage.title}</h2>
+                <!-- Simulasi Player Video Interaktif LUMI -->
+                <div class="bg-slate-950 border-2 border-purple-500/40 rounded-2xl p-4 mb-4 relative overflow-hidden">
+                    <div class="flex items-center justify-between text-xs text-purple-300 mb-2">
+                        <span><i class="fa-solid fa-circle-play mr-1.5 text-purple-400"></i> Simulasi Visual Gerak Passing & Dribbling</span>
+                        <span class="px-2 py-0.5 rounded bg-purple-500/20 border border-purple-500/30">LUMI Interactive Video</span>
+                    </div>
+                    <!-- Animasi SVG Lintasan Bola & Postur -->
+                    <svg viewBox="0 0 500 130" class="w-full h-28 bg-slate-900 rounded-xl border border-slate-800">
+                        <line x1="20" y1="115" x2="480" y2="115" stroke="#475569" stroke-width="2"/>
+                        <!-- Pemain A -->
+                        <circle cx="80" cy="45" r="12" fill="#3b82f6"/>
+                        <line x1="80" y1="57" x2="80" y2="95" stroke="#3b82f6" stroke-width="6" stroke-linecap="round"/>
+                        <line x1="80" y1="68" x2="115" y2="68" stroke="#60a5fa" stroke-width="5" stroke-linecap="round"/>
+                        <text x="55" y="25" fill="#93c5fd" font-size="11" font-weight="bold">Pengoper</text>
+
+                        <!-- Lintasan Chest Pass (Lurus) -->
+                        <line x1="125" y1="68" x2="375" y2="68" stroke="#f97316" stroke-width="3" stroke-dasharray="6,4"/>
+                        <!-- Bola Bergerak -->
+                        <circle cx="250" cy="68" r="10" fill="#f97316">
+                            <animate attributeName="cx" from="125" to="375" dur="2s" repeatCount="indefinite"/>
+                        </circle>
+                        <text x="200" y="52" fill="#fdba74" font-size="11" font-weight="bold">Chest Pass (Lurus & Cepat)</text>
+
+                        <!-- Pemain B -->
+                        <circle cx="410" cy="45" r="12" fill="#10b981"/>
+                        <line x1="410" y1="57" x2="410" y2="95" stroke="#10b981" stroke-width="6" stroke-linecap="round"/>
+                        <line x1="410" y1="68" x2="380" y2="68" stroke="#34d399" stroke-width="5" stroke-linecap="round"/>
+                        <text x="385" y="25" fill="#6ee7b7" font-size="11" font-weight="bold">Penerima</text>
+                    </svg>
+                </div>
+
+                <!-- Pop-up Pertanyaan Interaktif -->
+                <div class="bg-slate-800/80 border border-slate-700 p-3.5 rounded-2xl text-xs sm:text-sm text-slate-200 mb-3">
+                    <strong>Pop-Up Kuis Video:</strong> ${stage.question}
+                </div>
+                <div class="space-y-2">
+                    ${stage.options.map((opt, idx) => `
+                        <button onclick="checkMCQ(${stage.id}, ${idx})" class="w-full text-left p-3 rounded-xl border text-xs sm:text-sm transition ${
+                            alreadySolved && idx === stage.correctIndex 
+                                ? 'bg-emerald-600/30 border-emerald-400 text-white' 
+                                : 'bg-slate-800/60 hover:bg-slate-800 border-slate-700 text-slate-200'
+                        }">
+                            ${opt}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+            if (alreadySolved) {
+                document.getElementById('stage-feedback-msg').innerHTML = `<span class="text-emerald-400"><i class="fa-solid fa-circle-check mr-1"></i> Analisis Video Selesai! (+100 Poin)</span>`;
+            }
+        }
+
+        // --- TIPE C: DRAG & DROP / MENCOCOKKAN ---
+        let selectedSituationId = null;
+        let matchedPairs = {};
+
+        function renderDragDrop(stage, container, alreadySolved) {
+            if (alreadySolved) {
+                stage.pairs.forEach(p => matchedPairs[p.id] = true);
+            }
+            const passChoices = ["Chest Pass", "Bounce Pass", "Overhead Pass"];
+
+            container.innerHTML = `
+                <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">${stage.title}</h2>
+                <p class="text-xs sm:text-sm text-slate-400 mb-4"><strong>Seret (Drag)</strong> kartu Jenis Operan di kanan ke kotak <strong>Situasi Pertahanan</strong> di kiri (atau klik keduanya untuk memasangkan):</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Kolom Situasi (Drop Zone) -->
+                    <div class="space-y-2.5">
+                        <div class="text-xs font-bold uppercase text-orange-400">1. Area Target Situasi Pertahanan:</div>
+                        ${stage.pairs.map(p => {
+                            const isMatched = matchedPairs[p.id];
+                            const isSelected = selectedSituationId === p.id;
+                            return `
+                            <div onclick="selectDragSituation('${p.id}')" 
+                                 ondragover="event.preventDefault(); this.classList.add('border-orange-400', 'bg-slate-800');" 
+                                 ondragleave="this.classList.remove('border-orange-400', 'bg-slate-800');"
+                                 ondrop="handleDropPass(event, ${stage.id}, '${p.id}')"
+                                 class="w-full text-left p-3.5 rounded-xl border-2 border-dashed text-xs sm:text-sm transition cursor-pointer ${
+                                isMatched 
+                                    ? 'bg-emerald-950/60 border-solid border-emerald-500 text-emerald-300' 
+                                    : (isSelected ? 'bg-orange-500/20 border-orange-400 text-white' : 'bg-slate-800/70 border-slate-600 text-slate-200 hover:border-slate-400')
+                            }">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span>${p.situation}</span>
+                                    ${isMatched ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[11px] shrink-0"><i class="fa-solid fa-check mr-1"></i>${p.correctPass}</span>` : '<span class="text-[10px] text-slate-400 shrink-0">[Letakkan di sini]</span>'}
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+
+                    <!-- Kolom Kartu Jawaban (Draggable) -->
+                    <div class="space-y-2.5">
+                        <div class="text-xs font-bold uppercase text-blue-400">2. Seret / Pilih Teknik Operan:</div>
+                        ${passChoices.map(passName => `
+                            <div draggable="true" 
+                                 ondragstart="handleDragStartPass(event, '${passName}')"
+                                 onclick="matchDragPass(${stage.id}, '${passName}')" 
+                                 class="w-full p-4 rounded-xl bg-blue-950/50 hover:bg-blue-900/70 border-2 border-blue-500/50 hover:border-blue-400 text-white font-bold text-sm flex items-center justify-between transition cursor-grab active:cursor-grabbing shadow">
+                                <span><i class="fa-solid fa-grip-vertical text-blue-400 mr-2"></i><i class="fa-solid fa-basketball text-orange-400 mr-2"></i>${passName}</span>
+                                <span class="text-[11px] text-blue-300 font-normal">Seret / Klik</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            if (Object.keys(matchedPairs).length === stage.pairs.length) {
+                document.getElementById('stage-feedback-msg').innerHTML = `<span class="text-emerald-400"><i class="fa-solid fa-circle-check mr-1"></i> Semua pasangan tepat! Strategi operanmu sangat akurat!</span>`;
+            }
+        }
+
+        function handleDragStartPass(event, passName) {
+            event.dataTransfer.setData("text/plain", passName);
+        }
+
+        function handleDropPass(event, stageId, situationId) {
+            event.preventDefault();
+            const passName = event.dataTransfer.getData("text/plain");
+            selectedSituationId = situationId;
+            matchDragPass(stageId, passName);
+        }
+
+        function selectDragSituation(id) {
+            playSound('click');
+            selectedSituationId = id;
+            openStage(activeStageId);
+        }
+
+        function matchDragPass(stageId, passName) {
+            const stage = STAGES_DATA.find(s => s.id === stageId);
+            if (!selectedSituationId) {
+                showCustomModal("Pilih Situasi Dulu", "Klik salah satu kotak Situasi Pertahanan di kolom kiri terlebih dahulu sebelum memilih jenis operannya.", "fa-hand-pointer");
+                return;
+            }
+            const pair = stage.pairs.find(p => p.id === selectedSituationId);
+            if (pair && pair.correctPass === passName) {
+                playSound('correct');
+                matchedPairs[pair.id] = true;
+                selectedSituationId = null;
+
+                if (Object.keys(matchedPairs).length === stage.pairs.length && !stageSolvedState[stageId]) {
+                    stageSolvedState[stageId] = true;
+                    score += 100;
+                    renderMap();
+                }
+                openStage(stageId);
+            } else {
+                handleWrongAnswer(`Kurang tepat! "${pair.situation}" lebih cocok menggunakan teknik operan yang lain.`);
+            }
+        }
+
+        // --- TIPE D: IMAGE HOTSPOTS ---
+        let discoveredSpots = new Set();
+        let activeSpot = null;
+
+        function renderHotspots(stage, container, alreadySolved) {
+            if (alreadySolved) {
+                stage.spots.forEach(s => discoveredSpots.add(s.id));
+            }
+            container.innerHTML = `
+                <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">${stage.title}</h2>
+                <p class="text-xs sm:text-sm text-slate-400 mb-3">Klik seluruh <strong>4 titik hotspot</strong> pada diagram biomekanika tembakan di bawah ini (${discoveredSpots.size}/4 ditemukan):</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <!-- Area Diagram Interaktif -->
+                    <div class="md:col-span-6 relative bg-slate-950 border-2 border-slate-700 rounded-2xl h-64 flex items-center justify-center overflow-hidden">
+                        <!-- Siluet Atlet Shooting -->
+                        <svg viewBox="0 0 200 220" class="h-56 w-auto opacity-80">
+                            <!-- Ring Basket -->
+                            <rect x="155" y="25" width="6" height="45" fill="#94a3b8"/>
+                            <line x1="135" y1="55" x2="155" y2="55" stroke="#f97316" stroke-width="4"/>
+                            <!-- Tubuh Penembak -->
+                            <circle cx="95" cy="52" r="14" fill="#60a5fa"/>
+                            <line x1="95" y1="66" x2="95" y2="135" stroke="#3b82f6" stroke-width="12" stroke-linecap="round"/>
+                            <!-- Lengan Shooting 90 derajat -->
+                            <polyline points="95,80 116,80 116,45" fill="none" stroke="#93c5fd" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <!-- Bola di atas tangan -->
+                            <circle cx="122" cy="34" r="11" fill="#f97316"/>
+                            <!-- Kaki Kuda-Kuda -->
+                            <polyline points="95,135 80,170 85,205" fill="none" stroke="#64748b" stroke-width="10" stroke-linecap="round"/>
+                            <polyline points="95,135 112,170 108,205" fill="none" stroke="#64748b" stroke-width="10" stroke-linecap="round"/>
+                        </svg>
+
+                        <!-- Tombol Hotspot -->
+                        ${stage.spots.map(spot => {
+                            const isFound = discoveredSpots.has(spot.id);
+                            return `
+                            <button onclick="clickHotspot(${stage.id}, ${spot.id})" style="left: ${spot.x}%; top: ${spot.y}%;" 
+                                class="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full font-bold text-xs flex items-center justify-center shadow-lg transition ${
+                                    isFound ? 'bg-emerald-500 text-slate-950' : 'bg-orange-500 text-white hotspot-ring'
+                                }">
+                                ${spot.id}
+                            </button>`;
+                        }).join('')}
+                    </div>
+
+                    <!-- Panel Penjelasan Hotspot -->
+                    <div class="md:col-span-6 bg-slate-800/80 border border-slate-700 rounded-2xl p-4 min-h-[160px] flex flex-col justify-center">
+                        ${activeSpot ? `
+                            <div class="text-xs font-bold text-orange-400 uppercase mb-1"><i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Detail Analisis Gerak</div>
+                            <h4 class="text-base font-bold text-white mb-2">${activeSpot.label}</h4>
+                            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${activeSpot.desc}</p>
+                        ` : `
+                            <div class="text-center text-slate-400 text-xs sm:text-sm">
+                                <i class="fa-solid fa-hand-point-left text-2xl text-orange-400 mb-2 block"></i>
+                                Klik salah satu nomor hotspot pada gambar di samping untuk melihat analisis biomekanikanya.
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+
+            if (discoveredSpots.size === stage.spots.length) {
+                document.getElementById('stage-feedback-msg').innerHTML = `<span class="text-emerald-400"><i class="fa-solid fa-circle-check mr-1"></i> Keempat titik kritis BEEF telah dipelajari!</span>`;
+            }
+        }
+
+        function clickHotspot(stageId, spotId) {
+            const stage = STAGES_DATA.find(s => s.id === stageId);
+            playSound('click');
+            discoveredSpots.add(spotId);
+            activeSpot = stage.spots.find(s => s.id === spotId);
+
+            if (discoveredSpots.size === stage.spots.length && !stageSolvedState[stageId]) {
+                playSound('correct');
+                stageSolvedState[stageId] = true;
+                score += 100;
+                renderMap();
+            }
+            openStage(stageId);
+        }
+
+        // --- TIPE E: ISIAN RUMPANG (FILL IN THE BLANKS) ---
+        function renderFillBlanks(stage, container, alreadySolved) {
+            container.innerHTML = `
+                <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">${stage.title}</h2>
+                <p class="text-xs sm:text-sm text-slate-400 mb-4">Pilih kata yang tepat pada setiap kotak pilihan untuk melengkapi pernyataan berikut:</p>
+                <div class="space-y-3 bg-slate-800/80 border border-slate-700 p-4 sm:p-5 rounded-2xl text-xs sm:text-sm text-slate-200 leading-loose">
+                    ${stage.blanks.map((b, idx) => `
+                        <div>
+                            ${b.prefix}
+                            <select id="blank-select-${idx}" class="bg-slate-950 border-2 border-orange-500/60 rounded-lg px-2.5 py-1 text-orange-300 font-bold focus:outline-none">
+                                <option value="">-- pilih --</option>
+                                ${b.options.map(opt => `<option value="${opt}" ${alreadySolved && opt === b.answer ? 'selected' : ''}>${opt}</option>`).join('')}
+                            </select>
+                            ${b.suffix}
+                        </div>
+                    `).join('')}
+                </div>
+                ${!alreadySolved ? `
+                    <button onclick="checkFillBlanks(${stage.id})" class="mt-4 btn-game-blue bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl w-fit">
+                        <i class="fa-solid fa-check-double mr-1.5"></i> Periksa Jawaban Isian
+                    </button>
+                ` : ''}
+            `;
+            if (alreadySolved) {
+                document.getElementById('stage-feedback-msg').innerHTML = `<span class="text-emerald-400"><i class="fa-solid fa-circle-check mr-1"></i> Semua isian rumpang benar!</span>`;
+            }
+        }
+
+        function checkFillBlanks(stageId) {
+            const stage = STAGES_DATA.find(s => s.id === stageId);
+            let allCorrect = true;
+            for (let i = 0; i < stage.blanks.length; i++) {
+                const val = document.getElementById(`blank-select-${i}`).value;
+                if (val !== stage.blanks[i].answer) {
+                    allCorrect = false;
+                    break;
+                }
+            }
+            if (allCorrect) {
+                playSound('correct');
+                stageSolvedState[stageId] = true;
+                score += 100;
+                renderMap();
+                openStage(stageId);
+            } else {
+                handleWrongAnswer("Masih ada isian yang belum tepat. Cek kembali istilah poros kaki, pelanggaran langkah, dan putaran bola!");
+            }
+        }
+
+        // --- TIPE F: BENAR / SALAH (TRUE / FALSE) ---
+        let tfAnswers = {};
+
+        function renderTrueFalse(stage, container, alreadySolved) {
+            if (alreadySolved) {
+                stage.statements.forEach((st, idx) => tfAnswers[idx] = st.isTrue);
+            }
+            container.innerHTML = `
+                <h2 class="text-xl sm:text-2xl font-bold text-white mb-3">${stage.title}</h2>
+                <div class="space-y-3">
+                    ${stage.statements.map((st, idx) => {
+                        const answered = tfAnswers[idx] !== undefined;
+                        return `
+                        <div class="bg-slate-800/80 border border-slate-700 p-4 rounded-2xl">
+                            <p class="text-xs sm:text-sm text-slate-200 mb-3 leading-relaxed"><strong>Pernyataan ${idx + 1}:</strong> ${st.text}</p>
+                            <div class="flex items-center gap-3">
+                                <button onclick="checkTF(${stage.id}, ${idx}, true)" class="px-4 py-1.5 rounded-xl text-xs font-bold border transition ${
+                                    answered && st.isTrue ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-slate-900 hover:bg-emerald-900/40 border-slate-600 text-slate-300'
+                                }">
+                                    <i class="fa-solid fa-check mr-1"></i> BENAR
+                                </button>
+                                <button onclick="checkTF(${stage.id}, ${idx}, false)" class="px-4 py-1.5 rounded-xl text-xs font-bold border transition ${
+                                    answered && !st.isTrue ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-slate-900 hover:bg-rose-900/40 border-slate-600 text-slate-300'
+                                }">
+                                    <i class="fa-solid fa-xmark mr-1"></i> SALAH
+                                </button>
+                            </div>
+                            ${answered ? `<div class="mt-2.5 text-xs text-emerald-300 bg-emerald-950/60 p-2.5 rounded-xl border border-emerald-500/30">${st.feedback}</div>` : ''}
+                        </div>`;
+                    }).join('')}
+                </div>
+            `;
+            if (Object.keys(tfAnswers).length === stage.statements.length) {
+                document.getElementById('stage-feedback-msg').innerHTML = `<span class="text-emerald-400"><i class="fa-solid fa-circle-check mr-1"></i> Evaluasi analisis gerak selesai!</span>`;
+            }
+        }
+
+        function checkTF(stageId, idx, userChoice) {
+            const stage = STAGES_DATA.find(s => s.id === stageId);
+            const st = stage.statements[idx];
+            if (userChoice === st.isTrue) {
+                playSound('correct');
+                tfAnswers[idx] = userChoice;
+                if (Object.keys(tfAnswers).length === stage.statements.length && !stageSolvedState[stageId]) {
+                    stageSolvedState[stageId] = true;
+                    score += 100;
+                    renderMap();
+                }
+                openStage(stageId);
+            } else {
+                handleWrongAnswer("Analisis belum tepat! Ingat kembali koordinasi kaki tolak pada lay-up dan fungsi pivot.");
+            }
+        }
+
+        // --- TIPE G: BOSS STAGE SCENARIO ---
+        function renderBossStage(stage, container, alreadySolved) {
+            container.innerHTML = `
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="px-2.5 py-0.5 rounded bg-rose-600 text-white text-[11px] font-bold animate-pulse">BOSS CHALLENGE</span>
+                    <span class="text-xs text-rose-400 font-bold">WAKTU: 00:05</span>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold text-white mb-3">${stage.title}</h2>
+                <div class="bg-gradient-to-br from-rose-950/60 to-slate-900 border border-rose-500/40 p-4 rounded-2xl text-xs sm:text-sm text-slate-200 mb-4 leading-relaxed">
+                    ${stage.scenario}
+                </div>
+                <div class="space-y-2.5">
+                    ${stage.options.map((opt, idx) => `
+                        <button onclick="checkBoss(${stage.id}, ${idx})" class="w-full text-left p-3.5 rounded-xl border transition ${
+                            alreadySolved && opt.correct 
+                                ? 'bg-emerald-600/30 border-emerald-400 text-white' 
+                                : 'bg-slate-800/70 hover:bg-slate-800 border-slate-700 text-slate-200'
+                        }">
+                            <div class="text-xs sm:text-sm font-semibold">${opt.text}</div>
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+            if (alreadySolved) {
+                const winOpt = stage.options.find(o => o.correct);
+                document.getElementById('stage-feedback-msg').innerHTML = `<span class="text-emerald-400"><i class="fa-solid fa-trophy mr-1"></i> ${winOpt.reason}</span>`;
+            }
+        }
+
+        function checkBoss(stageId, idx) {
+            const stage = STAGES_DATA.find(s => s.id === stageId);
+            const chosen = stage.options[idx];
+            if (chosen.correct) {
+                playSound('win');
+                if (!stageSolvedState[stageId]) {
+                    stageSolvedState[stageId] = true;
+                    score += 200; // Bonus Boss Stage!
+                    renderMap();
+                }
+                openStage(stageId);
+            } else {
+                handleWrongAnswer(chosen.reason);
+            }
+        }
+
+        // --- TIPE H: VICTORY & SERTIFIKAT DIGITAL ---
+        function renderVictory(stage, container) {
+            playSound('win');
+            completedStages.add(20);
+            renderMap();
+
+            let predikat = "Atlet Potensial";
+            if (score >= 750) predikat = "MVP & Master Teknik Dasar";
+            else if (score >= 550) predikat = "All-Star Player Fase E";
+
+            container.innerHTML = `
+                <div class="text-center space-y-4">
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold">
+                        <i class="fa-solid fa-crown"></i> MISI SELESAI 100%
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white">${stage.title}</h2>
+
+                    <!-- Kartu Sertifikat Digital -->
+                    <div id="digital-certificate-card" class="bg-gradient-to-br from-slate-800 via-slate-900 to-blue-950 border-2 border-amber-400/60 rounded-3xl p-5 sm:p-6 shadow-2xl relative overflow-hidden max-w-lg mx-auto">
+                        <div class="text-[11px] uppercase tracking-widest text-amber-400 font-bold mb-1">Sertifikat Apresiasi Pembelajaran PJOK</div>
+                        <div class="text-xs text-slate-300 font-semibold mb-3">SMA Negeri 19 Gowa • Fase E (Permainan Bola Basket)</div>
+                        
+                        <div class="text-xl sm:text-2xl font-game font-bold text-white border-b border-slate-700 pb-2 mb-3">
+                            ${playerName}
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 text-center">
+                            <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
+                                <div class="text-[11px] text-slate-400">Total Skor Akhir</div>
+                                <div class="text-xl font-game font-bold text-orange-400">${score} Poin</div>
+                            </div>
+                            <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
+                                <div class="text-[11px] text-slate-400">Gelar Kompetensi</div>
+                                <div class="text-xs sm:text-sm font-bold text-emerald-400 mt-1">${predikat}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Klaim / Salin Bukti Kelulusan -->
+                    <div class="pt-1 flex justify-center">
+                        <button onclick="copyCertificateSummary()" class="btn-game-blue bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-xl flex items-center gap-2">
+                            <i class="fa-solid fa-copy"></i>
+                            <span>Salin Bukti Kelulusan & Skor</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function copyCertificateSummary() {
+            const summaryText = `SERTIFIKAT KELULUSAN BASKETBALL QUEST (PJOK FASE E)\nSekolah: SMA Negeri 19 Gowa\nNama Siswa: ${playerName}\nSkor Akhir: ${score} Poin\nStatus: Tuntas 20/20 Pos Tantangan`;
+            const tempInput = document.createElement("textarea");
+            tempInput.value = summaryText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+            playSound('correct');
+            showCustomModal(
+                "Bukti Kelulusan Tersalin!",
+                "Teks sertifikat dan skor akhirmu telah disalin ke papan klip (*clipboard*). Silakan tempelkan (*paste*) dan kirim ke Guru PJOK sebagai laporan tugas!",
+                "fa-clipboard-check"
+            );
+        }
+
+        // ==========================================
+        // 7. KONTROL NAVIGASI, ENERGI & MODAL MENU
+        // ==========================================
+        function handleWrongAnswer(message) {
+            playSound('wrong');
+            lives--;
+            if (lives <= 0) {
+                lives = 3;
+                score = Math.max(0, score - 50);
+                renderMap();
+                showCustomModal(
+                    "Energi Hati Habis!",
+                    `${message} Energi hatimu dipulihkan kembali ke 3 hati (penalti -50 poin). Tetap semangat dan coba lagi!`,
+                    "fa-heart-crack"
+                );
+            } else {
+                renderMap();
+                showCustomModal(
+                    "Kurang Tepat!",
+                    `${message} (Sisa energi: ${lives} hati).`,
+                    "fa-circle-exclamation"
+                );
+            }
+        }
+
+        function completeCurrentStage() {
+            if (!activeStageId) return;
+            playSound('click');
+            completedStages.add(activeStageId);
+
+            if (activeStageId === currentUnlockedStage && currentUnlockedStage < STAGES_DATA.length) {
+                currentUnlockedStage++;
+            }
+
+            renderMap();
+
+            if (activeStageId < STAGES_DATA.length) {
+                openStage(activeStageId + 1);
+            } else {
+                closeStage();
+            }
+        }
+
+        function navigateStage(direction) {
+            if (!activeStageId) return;
+            const targetId = activeStageId + direction;
+            if (targetId >= 1 && targetId <= currentUnlockedStage) {
+                playSound('click');
+                openStage(targetId);
+            }
+        }
+
+        function closeStage() {
+            playSound('click');
+            activeStageId = null;
+            document.getElementById('stage-view').classList.add('hidden');
+            document.getElementById('map-view').classList.remove('hidden');
+            renderMap();
+        }
+
+        function showCustomModal(title, body, iconClass = "fa-circle-info") {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').textContent = body;
+            document.getElementById('modal-icon').innerHTML = `<i class="fa-solid ${iconClass}"></i>`;
+            document.getElementById('modal-actions').innerHTML = `
+                <button onclick="closeCustomModal()" class="btn-game bg-orange-500 hover:bg-orange-400 text-white font-bold px-6 py-2.5 rounded-xl text-sm">
+                    Mengerti
+                </button>
+            `;
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeCustomModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        function openResetModal() {
+            playSound('click');
+            document.getElementById('modal-title').textContent = "Ulangi Permainan?";
+            document.getElementById('modal-body').textContent = "Seluruh progres pos, skor, dan energi hati akan dikembalikan ke awal (Pos 1). Lanjutkan?";
+            document.getElementById('modal-icon').innerHTML = `<i class="fa-solid fa-rotate-right"></i>`;
+            document.getElementById('modal-actions').innerHTML = `
+                <button onclick="closeCustomModal()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm">
+                    Batal
+                </button>
+                <button onclick="resetGame()" class="btn-game bg-rose-600 hover:bg-rose-500 text-white font-bold px-5 py-2.5 rounded-xl text-sm">
+                    Ya, Ulangi
+                </button>
+            `;
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function resetGame() {
+            currentUnlockedStage = 1;
+            completedStages = new Set();
+            score = 0;
+            lives = 3;
+            stageSolvedState = {};
+            matchedPairs = {};
+            discoveredSpots = new Set();
+            activeSpot = null;
+            tfAnswers = {};
+            closeCustomModal();
+            closeStage();
+        }
+
+        // Inisialisasi Game saat halaman dimuat
+        window.onload = function() {
+            renderMap();
+        };
+    </script>
+</body>
+</html>
+```
+
+Game **Basketball Quest: Fase E** telah selesai dibuat dan dapat langsung Anda mainkan melalui tombol **Preview** di sebelah kanan. Semua 20 tahapan *Game Map* (mulai dari *Cover*, Petunjuk, CP/TP, Materi *Dribbling–Passing–Shooting–Pivot–Kombinasi*, Simulasi Video Interaktif, 6 jenis tantangan kuis, Refleksi, Referensi, Profil Pengembang, hingga Sertifikat Kemenangan) sudah terintegrasi penuh. Jika Anda ingin menambahkan fitur simpan skor otomatis atau menyesuaikan nama profil pengembang, beri tahu saya!
